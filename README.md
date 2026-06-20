@@ -1074,7 +1074,7 @@ Relationships:
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/gempurbudianarki/inventaris.git
+git clone https://github.com/anangdarul/inventaris.git
 cd inventaris
 
 # 2. Install dependencies PHP
@@ -1202,51 +1202,276 @@ inventory-manager/
 
 ---
 
-## 📖 Panduan Penggunaan
+## 📖 Panduan Penggunaan Lengkap
 
-### 1. Halaman Awal (`/`)
-Buka `http://127.0.0.1:8000` — landing page menampilkan informasi aplikasi, fitur utama, arsitektur OOP, dan tombol Login/Daftar.
+Panduan ini akan memandu Anda langkah demi langkah menggunakan seluruh fitur sistem, mulai dari registrasi hingga mengelola inventaris gudang secara profesional.
 
-### 2. Registrasi (`/register`)
-Isi nama, email, dan password untuk membuat akun baru. Otomatis login setelah registrasi.
+---
 
-### 3. Login (`/login`)
-Masuk dengan email dan password. Fitur "Ingat saya" tersedia.
+### 0. Sebelum Memulai
 
-### 4. Dashboard (`/dashboard`)
-Setelah login:
-- **6 Kartu Statistik** — Total Barang, Total Qty, Nilai Inventaris, Jumlah Supplier, Stok Masuk/Keluar Bulan Ini
-- **Banner Alert Stok Rendah** — Warna oranye, muncul otomatis jika ada barang di bawah threshold
-- **Banner Alert Kedaluwarsa** — Warna merah, muncul untuk barang perishable yang expired/mendekati expired
-- **Tabel Low-Stock Items** — Klik "Lihat Semua" untuk filter lengkap
-- **Pie Chart** — Distribusi Perishable vs Durable
-- **Recent Transactions** — 8 transaksi terakhir
+Pastikan server sudah berjalan:
+```bash
+php artisan serve
+```
+Buka browser dan akses **http://127.0.0.1:8000**
 
-### 5. Data Barang (`/items`)
-- **Tambah**: Klik "Tambah Barang" → Pilih tipe (Perishable/Durable) → Isi form → SKU otomatis
-- **Filter**: Berdasarkan tipe, status stok, atau pencarian nama/SKU
-- **Aksi per Barang**:
-  - <span style="color:green">🟢 Stock In</span> — Tambah stok
-  - <span style="color:orange">🟠 Stock Out</span> — Kurangi stok (validasi otomatis)
-  - 🔵 Detail — Lihat informasi lengkap + riwayat transaksi
-  - ✏️ Edit — Ubah data barang
-  - 🗑️ Hapus — Hapus barang (cascade delete transaksi)
+> Jika ini pertama kali, jalankan dulu `php artisan migrate:fresh --seed` untuk membuat database dan mengisi data demo.
 
-### 6. Stock In / Stock Out
-- **Stock In**: Masukkan jumlah → sistem menambah stok + mencatat transaksi masuk
-- **Stock Out**: Masukkan jumlah → sistem memvalidasi:
-  - ✅ Jumlah > 0
-  - ✅ Stok mencukupi
-  - ✅ Barang tidak expired (khusus perishable)
-  - ❌ Ditolak dengan pesan error jika validasi gagal
+---
 
-### 7. Supplier (`/suppliers`)
-- **CRUD** — Tambah, edit, hapus supplier
-- **Detail** — Melihat semua barang dari supplier tertentu
+### 1. Membuat Akun (Registrasi)
 
-### 8. Riwayat Transaksi (`/transactions`)
-- Log semua transaksi dengan filter: tipe (IN/OUT), item, rentang tanggal
-- Statistik total kuantitas & jumlah transaksi masuk/keluar
+Buka **http://127.0.0.1:8000/register** atau klik tombol **Daftar** di landing page.
+
+| Langkah | Tindakan |
+|---------|----------|
+| 1 | Masukkan **Nama Lengkap** (contoh: Budi) |
+| 2 | Masukkan **Email** yang valid (contoh: budi@email.com) |
+| 3 | Masukkan **Password** (minimal 8 karakter) |
+| 4 | Ulangi password di kolom **Konfirmasi Password** |
+| 5 | Klik tombol **Daftar Akun** |
+
+✅ Setelah berhasil, Anda otomatis login dan diarahkan ke Dashboard.
+
+> **Atau gunakan akun demo:** `admin@inventory.local` / `password`
+
+---
+
+### 2. Memahami Dashboard
+
+Dashboard adalah halaman utama setelah login. Di sini Anda bisa melihat:
+
+**Bagian Atas — 6 Kartu Statistik:**
+| Kartu | Artinya |
+|-------|---------|
+| **Total Barang** | Jumlah jenis/SKU barang yang terdaftar di sistem |
+| **Total Qty** | Jumlah seluruh stok dari semua barang digabung |
+| **Nilai Inventaris** | Total nilai uang dari seluruh stok (Qty × Harga Satuan) |
+| **Supplier** | Jumlah pemasok yang terdaftar |
+| **Stok Masuk (Bulan Ini)** | Total kuantitas barang yang masuk bulan ini |
+| **Stok Keluar (Bulan Ini)** | Total kuantitas barang yang keluar bulan ini |
+
+**Bagian Tengah — Alert/Peringatan:**
+- **Banner Oranye** — Muncul jika ada barang yang stoknya di bawah batas minimum. Segera lakukan restock!
+- **Banner Merah** — Muncul jika ada barang perishable yang sudah atau hampir kedaluwarsa.
+
+**Bagian Bawah:**
+- **Tabel Stok Rendah** — Daftar barang bermasalah, bisa langsung klik tombol hijau (+) untuk Stock In
+- **Pie Chart** — Perbandingan jumlah barang Perishable vs Durable
+- **Transaksi Terbaru** — 8 transaksi terakhir yang terjadi
+
+---
+
+### 3. Cara Menambahkan Barang Baru
+
+**Buka halaman:** Klik menu **Data Barang** di sidebar kiri, lalu klik tombol **+ Tambah Barang** di kanan atas.
+
+**Form yang harus diisi:**
+
+| Kolom | Cara Mengisi | Contoh | Wajib? |
+|-------|-------------|--------|--------|
+| **Nama Barang** | Nama produk/spesifikasi barang | "Susu UHT Full Cream 1L" | ✅ Ya |
+| **Tipe Barang** | Pilih dropdown: **Perishable** (mudah rusak seperti makanan/minuman/obat) atau **Durable** (tahan lama seperti elektronik/alat/bahan bangunan) | Perishable | ✅ Ya |
+| **Jumlah Stok Awal** | Isi berapa banyak stok awal saat barang pertama masuk | 50 | ✅ Ya |
+| **Batas Minimum Stok** | Angka peringatan — bila stok ≤ angka ini, sistem akan memberi notifikasi | 10 | ✅ Ya |
+| **Satuan** | Unit barang: pcs, kg, karton, sak, liter, dll | karton | ✅ Ya |
+| **Harga Satuan** | Harga per unit dalam Rupiah (tanpa Rp dan titik) | 185000 | ✅ Ya |
+| **Supplier** | Pilih dari dropdown supplier yang sudah terdaftar (opsional, bisa dikosongkan) | PT Sumber Pangan | ❌ Tidak |
+| **Tanggal Kedaluwarsa** | Hanya untuk Perishable — pilih tanggal dari datepicker. Untuk Durable biarkan kosong | 2026-07-15 | ❌ Tidak |
+| **Deskripsi** | Keterangan tambahan tentang barang | "Susu UHT kemasan 1L, isi 12 pcs/karton" | ❌ Tidak |
+
+**Setelah submit:**
+- SKU akan otomatis dibuat (contoh: `PRS000007` untuk perishable baru, `DRB000009` untuk durable baru)
+- Jika stok awal > 0, transaksi Stock In otomatis tercatat
+- Anda diarahkan kembali ke daftar barang dengan pesan sukses
+
+---
+
+### 4. Cara Menambah Stok (Stock In)
+
+Gunakan ini ketika ada barang masuk dari supplier / restock.
+
+**Cara 1 — Dari Halaman Daftar Barang:**
+1. Buka menu **Data Barang** di sidebar
+2. Cari barang yang ingin ditambah stoknya
+3. Klik tombol **hijau (+)** di kolom Aksi
+
+**Cara 2 — Dari Halaman Detail Barang:**
+1. Buka detail barang (klik ikon mata 👁️)
+2. Klik tombol **Stock In** di kanan atas
+
+**Cara 3 — Dari Dashboard:**
+1. Di tabel "Barang Stok Rendah", klik tombol **hijau (+)** langsung
+
+**Form Stock In:**
+| Kolom | Isi |
+|-------|-----|
+| **Jumlah** | Angka stok yang masuk (harus ≥ 1). Contoh: 25 |
+| **Catatan** | Opsional — misal "Restock dari supplier", "Kiriman gudang pusat" |
+
+✅ Klik **Simpan** → Stok bertambah, transaksi tercatat otomatis dengan nomor referensi.
+
+---
+
+### 5. Cara Mengurangi Stok (Stock Out)
+
+Gunakan ini ketika barang keluar dari gudang (dikirim, dijual, dipakai).
+
+**Cara:**
+1. Buka daftar barang, cari barang yang akan dikurangi
+2. Klik tombol **oranye (-)** di kolom Aksi
+3. Atau dari halaman detail barang, klik **Stock Out**
+
+**Form Stock Out:**
+| Kolom | Isi |
+|-------|-----|
+| **Jumlah** | Angka stok yang keluar. Contoh: 10 |
+| **Catatan** | Opsional — misal "Pengiriman ke cabang Bandung" |
+
+**Validasi otomatis — Transaksi akan DITOLAK jika:**
+- ❌ Jumlah yang diminta > stok yang tersedia
+- ❌ Barang adalah Perishable dan sudah KEDALUWARSA
+- ❌ Jumlah ≤ 0
+
+Jika ditolak, sistem menampilkan pesan error yang jelas (contoh: "Stok tidak mencukupi! Tersedia: 5, diminta: 10").
+
+---
+
+### 6. Cara Melihat Detail Barang
+
+1. Di daftar barang, klik **nama barang** (hyperlink biru) atau ikon **mata 👁️**
+2. Halaman detail menampilkan:
+   - Informasi lengkap barang (SKU, tipe, stok, harga, supplier, dll)
+   - **Status Stok** — badge warna: hijau (tersedia), oranye (rendah), merah (habis)
+   - **Kondisi Barang** — badge khusus:
+     - Perishable: menampilkan status kedaluwarsa (Segar / Hampir Expired / Expired)
+     - Durable: menampilkan umur di gudang (Kondisi Baik / Menua / Stok Lama)
+   - **Nilai Total** — Stok × Harga Satuan
+   - **Riwayat Transaksi** — tabel di sebelah kanan berisi semua transaksi masuk/keluar barang ini
+
+---
+
+### 7. Cara Mengedit Barang
+
+1. Di daftar barang, klik ikon **pensil ✏️** 
+2. Form edit akan tampil dengan data yang sudah terisi
+3. Ubah field yang diperlukan (nama, batas minimum, harga, supplier, dll)
+4. **Penting:** Jika mengubah tipe dari Perishable ke Durable, tanggal kedaluwarsa akan otomatis dihapus
+5. Klik **Simpan**
+
+> ⚠️ Jumlah stok TIDAK bisa diubah langsung via edit. Gunakan Stock In / Stock Out untuk mengubah stok.
+
+---
+
+### 8. Cara Menghapus Barang
+
+1. Di daftar barang, klik ikon **tong sampah 🗑️** 
+2. Konfirmasi dialog "Hapus barang ini?" → Klik OK
+3. Barang dan seluruh riwayat transaksinya akan dihapus (cascade delete)
+
+> ⚠️ Hati-hati! Penghapusan tidak bisa dibatalkan. Semua data transaksi terkait juga ikut terhapus.
+
+---
+
+### 9. Cara Mencari & Filter Barang
+
+Di halaman **Data Barang**, terdapat form filter di atas tabel:
+
+| Filter | Fungsi |
+|--------|--------|
+| **Pencarian** | Ketik nama barang atau kode SKU — pencarian real-time |
+| **Tipe** | Dropdown: Semua / Perishable / Durable |
+| **Status** | Dropdown: Semua / Stok Rendah / Habis / Tersedia |
+
+Klik **Filter** untuk menerapkan, klik **Reset** untuk menghapus filter.
+
+---
+
+### 10. Cara Mengelola Supplier
+
+**Menambah Supplier:**
+1. Klik menu **Supplier** di sidebar
+2. Klik **+ Tambah Supplier**
+3. Isi:
+   - **Nama Supplier** — wajib (contoh: PT Sumber Pangan)
+   - **Kontak Person** — opsional (contoh: Budi)
+   - **Email** — opsional, harus unik
+   - **Telepon** — opsional
+   - **Alamat** — opsional
+4. Klik **Simpan**
+
+**Melihat Detail Supplier:**
+- Klik nama supplier di daftar
+- Halaman detail menampilkan info kontak + daftar semua barang dari supplier tersebut
+
+**Mengedit / Menghapus Supplier:**
+- Ikon pensil ✏️ untuk edit, ikon tong sampah 🗑️ untuk hapus
+
+---
+
+### 11. Cara Melihat Riwayat Transaksi
+
+1. Klik menu **Riwayat Transaksi** di sidebar
+2. Semua transaksi masuk (IN) dan keluar (OUT) ditampilkan dalam tabel dengan:
+   - **Ref** — Nomor referensi unik
+   - **Tipe** — Badge hijau (IN) atau merah (OUT)
+   - **Item** — Nama barang terkait
+   - **Qty** — Jumlah transaksi
+   - **User** — Siapa yang melakukan transaksi
+   - **Tanggal** — Kapan transaksi terjadi
+
+**Filter Transaksi:**
+| Filter | Fungsi |
+|--------|--------|
+| **Tipe** | IN (masuk) / OUT (keluar) |
+| **Item** | Pilih barang tertentu |
+| **Dari Tanggal** | Filter transaksi mulai tanggal |
+| **Sampai Tanggal** | Filter transaksi sampai tanggal |
+
+**Statistik di Atas Tabel:**
+- Total kuantitas masuk & jumlah transaksi masuk
+- Total kuantitas keluar & jumlah transaksi keluar
+
+---
+
+### 12. Tips & Praktik Terbaik
+
+**🔴 Barang Perishable:**
+- Selalu isi **tanggal kedaluwarsa** saat menambah barang
+- Cek dashboard rutin — barang yang hampir expired muncul di banner merah
+- Sistem **menolak** Stock Out untuk barang yang sudah expired
+
+**🟡 Low Stock Alert:**
+- Dashboard langsung memberi tahu jika stok di bawah threshold
+- Gunakan tombol Stock In langsung dari dashboard untuk restock cepat
+- Atur **batas minimum** yang realistis — jangan terlalu rendah
+
+**🟢 SKU:**
+- SKU otomatis dan unik — tidak perlu diisi manual
+- Format: `PRS` = Perishable, `DRB` = Durable, diikuti 6 digit angka
+
+**🔵 Transaksi:**
+- Setiap perubahan stok selalu tercatat — tidak ada yang hilang
+- Gunakan kolom **Catatan** untuk menulis keterangan (nomor DO, tujuan kirim, dll)
+
+---
+
+### Ringkasan Alur Kerja Harian
+
+```
+1. BUKA DASHBOARD
+   ↓
+2. CEK ALERT — Ada stok rendah / expired?
+   ↓ YA                    ↓ TIDAK
+3. STOCK IN / Reorder     3. Lanjut cek transaksi
+   ↓                       ↓
+4. CATAT TRANSAKSI        4. Filter & review
+   ↓
+5. UPDATE BARANG JIKA PERLU
+   ↓
+6. KELOLA SUPPLIER (jika ada supplier baru)
+```
 
 ---
 
@@ -1310,6 +1535,16 @@ Seeder otomatis membuat akun admin dan data demo:
 
 ---
 
+## 👤 Pembuat
+
+| | |
+|---|---|
+| **Nama** | Anang Darul |
+| **Peran** | Fullstack Developer — Perancang Sistem, Arsitektur OOP, Backend & Frontend |
+| **Dibangun dengan** | Laravel 13, PHP 8.3, Bootstrap 5.3, SQLite |
+
+---
+
 ## 📄 Lisensi
 
 Proyek ini bersifat open-source di bawah [MIT License](https://opensource.org/licenses/MIT).
@@ -1320,5 +1555,6 @@ Proyek ini bersifat open-source di bawah [MIT License](https://opensource.org/li
   <strong>Inventory & Warehouse Manager</strong><br>
   <em>Dibangun dengan Laravel 13 & PHP 8.3</em><br>
   <em>Menerapkan OOP secara penuh: Inheritance, Encapsulation, Polymorphism</em><br>
-  <em>Dilengkapi algoritma validasi, state machine, dan UML diagram</em>
+  <em>Dilengkapi algoritma validasi, state machine, dan UML diagram</em><br>
+  <em>Made by Anang Darul</em>
 </p>
